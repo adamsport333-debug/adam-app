@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>آدم - Adam</title>
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
+<style>
+:root{
+  --bg:#0a0a0a;--bg2:#111;--card:#1a1a1a;--input:#1e1e1e;--elevated:#252525;
+  --gold:#D4A843;--gold-l:#E8C96A;--gold-d:#B08A30;
+  --gold-g:linear-gradient(135deg,#E8C96A 0%,#D4A843 40%,#B08A30 100%);
+  --txt:#fff;--txt2:#9CA3AF;--muted:#6B7280;--border:#2a2a2a;
+  --red:#EF4444;--green:#22C55E;--warn:#F59E0B;--blue:#3B82F6;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* شاشة البداية */
+#splash{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .5s}
+#splash.out{opacity:0;pointer-events:none}
+.sp-logo{width:90px;height:90px;background:var(--gold-g);border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:900;color:#0a0a0a;box-shadow:0 0 50px rgba(212,168,67,.25);animation:pulse 1.5s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.sp-name{margin-top:14px;font-size:26px;font-weight:800;color:var(--gold)}
+.sp-bar{margin-top:30px;width:110px;height:3px;background:var(--card);border-radius:3px;overflow:hidden}
+.sp-fill{height:100%;width:0;background:var(--gold-g);border-radius:3px;animation:fill 2s ease forwards}
+@keyframes fill{to{width:100%}}
+
+/* صفحات */
+.pg{display:none;min-height:100vh;flex-direction:column}.pg.on{display:flex;animation:fadeUp .3s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* هيدر */
+.hd{padding:14px 18px;display:flex;align-items:center;gap:10px;background:var(--bg2);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50}
+.hd .bk{width:34px;height:34px;background:var(--card);border:1px solid var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--gold);font-size:14px;cursor:pointer;transition:.2s}
+.hd .bk:active{transform:scale(.92)}
+.hd h2{font-size:16px;font-weight:700;flex:1}
+.hd .sp{flex:1}
+
+/* محتوى */
+.bd{flex:1;padding:18px;overflow-y:auto;padding-bottom:100px;-webkit-overflow-scrolling:touch}
+
+/* حقول */
+.fg{margin-bottom:14px}
+.fg label{display:block;margin-bottom:5px;font-size:12px;font-weight:600;color:var(--txt2)}
+.fg .fw{position:relative;display:flex;align-items:center;background:var(--input);border:1.5px solid var(--border);border-radius:11px;overflow:hidden;transition:.2s}
+.fg .fw:focus-within{border-color:var(--gold)}
+.fg .fw i{padding:0 12px;color:var(--muted);font-size:14px}
+.fg .fw input,.fg .fw select{flex:1;padding:13px 10px;background:0 0;border:0;outline:0;color:var(--txt);font-family:'Cairo';font-size:13px}
+.fg .fw select option{background:var(--card);color:var(--txt)}
+.fg .fw .tp{padding:0 12px;cursor:pointer;color:var(--muted);font-size:14px}
+.fg .fw .pfx{padding:0 10px;color:var(--gold);font-size:13px;font-weight:600;border-right:1px solid var(--border);background:var(--elevated);height:100%;display:flex;align-items:center;white-space:nowrap}
+.fg.err .fw{border-color:var(--red)}
+.fg .em{font-size:11px;color:var(--red);margin-top:3px;display:none}.fg.err .em{display:block}
+
+/* أزرار */
+.bt{width:100%;padding:14px;border:0;border-radius:11px;font-family:'Cairo';font-size:15px;font-weight:700;cursor:pointer;transition:.2s;display:flex;align-items:center;justify-content:center;gap:8px}
+.bt:active{transform:scale(.97)}
+.bt-g{background:var(--gold-g);color:#0a0a0a;box-shadow:0 4px 18px rgba(212,168,67,.25)}
+.bt-o{background:0 0;border:1.5px solid var(--gold);color:var(--gold)}
+.bt-d{background:var(--card);border:1px solid var(--border);color:var(--txt2)}
+.bt:disabled{opacity:.45;cursor:not-allowed;transform:none!important}
+.ln{background:0 0;border:0;color:var(--gold);font-family:'Cairo';font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+
+/* جنس */
+.gnd{display:flex;gap:10px;margin-bottom:14px}
+.gnd-o{flex:1;padding:13px;background:var(--input);border:1.5px solid var(--border);border-radius:11px;text-align:center;cursor:pointer;transition:.2s;font-size:14px;font-weight:600;color:var(--txt2)}
+.gnd-o.sel{border-color:var(--gold);background:rgba(212,168,67,.07);color:var(--gold)}
+
+/* شيك */
+.chk{display:flex;align-items:flex-start;gap:9px;margin:18px 0}
+.chk-b{width:20px;height:20px;min-width:20px;border:2px solid var(--border);border-radius:5px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:.2s;margin-top:2px}
+.chk-b.on{background:var(--gold);border-color:var(--gold)}
+.chk-b i{display:none;color:#0a0a0a;font-size:10px}.chk-b.on i{display:block}
+.chk span{font-size:12px;color:var(--txt2);line-height:1.8}
+
+/* OTP */
+.otp{display:flex;gap:8px;justify-content:center;margin:26px 0;direction:ltr}
+.otp-b{width:46px;height:54px;background:var(--input);border:1.5px solid var(--border);border-radius:11px;text-align:center;font-size:21px;font-weight:700;color:var(--gold);outline:0;font-family:'Cairo';transition:.2s}
+.otp-b:focus{border-color:var(--gold)}
+.otm{text-align:center;margin:14px 0;font-size:13px;color:var(--muted)}
+.otm span{color:var(--gold);font-weight:700}
+
+/* صور */
+.pu{background:var(--card);border:1.5px dashed var(--border);border-radius:14px;padding:22px;text-align:center;cursor:pointer;transition:.3s;margin-bottom:14px;position:relative;overflow:hidden}
+.pu:active{border-color:var(--gold)}
+.pu.ok{border-style:solid;border-color:var(--green)}
+.pu .ui{width:50px;height:50px;background:var(--elevated);border-radius:13px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;font-size:20px;color:var(--muted)}
+.pu.ok .ui{color:var(--green)}
+.pu h4{font-size:13px;font-weight:600;margin-bottom:3px}
+.pu p{font-size:11px;color:var(--muted)}
+.pu img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:12px}
+.pu .ov{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;border-radius:12px}
+.pu.ok .ov{display:flex}.pu .ov i{font-size:26px;color:#fff}
+
+/* توست */
+.ts{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-100px);padding:12px 20px;border-radius:11px;font-size:13px;font-weight:600;z-index:10000;transition:transform .35s cubic-bezier(.34,1.56,.64,1);display:flex;align-items:center;gap:8px;max-width:92%;box-shadow:0 8px 28px rgba(0,0,0,.45)}
+.ts.sh{transform:translateX(-50%) translateY(0)}
+.ts.ok{background:#166534;color:#fff}.ts.er{background:#991B1B;color:#fff}.ts.in{background:#1E3A5F;color:#fff}.ts.wn{background:#78350F;color:#fff}
+
+/* مودال */
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;display:none;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(3px)}
+.mo.sh{display:flex}
+.mb{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:24px;width:100%;max-width:330px;text-align:center;animation:mIn .25s ease}
+@keyframes mIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+.mb .mi{width:58px;height:58px;background:var(--elevated);border-radius:15px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:26px;color:var(--muted)}
+.mb h3{font-size:16px;font-weight:700;margin-bottom:6px}
+.mb p{font-size:12px;color:var(--txt2);line-height:1.8;margin-bottom:18px}
+.mb .ma{display:flex;gap:8px}
+
+/* شروط */
+.tc{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;max-height:58vh;overflow-y:auto}
+.tc h3{font-size:14px;font-weight:700;color:var(--gold);margin:14px 0 6px}.tc h3:first-child{margin-top:0}
+.tc p{font-size:12px;color:var(--txt2);line-height:2;margin-bottom:6px}
+
+/* رئيسية */
+.hh{padding:18px;display:flex;align-items:center;justify-content:space-between}
+.ub{display:flex;align-items:center;gap:5px;padding:7px 14px;background:rgba(212,168,67,.1);border:1px solid rgba(212,168,67,.25);border-radius:9px;color:var(--gold);font-size:11px;font-weight:600;cursor:pointer;font-family:'Cairo';border:none}
+.nb{width:38px;height:38px;background:var(--card);border:1px solid var(--border);border-radius:11px;display:flex;align-items:center;justify-content:center;color:var(--txt2);font-size:15px;cursor:pointer;position:relative}
+.nb .dg{position:absolute;top:-2px;right:-2px;width:16px;height:16px;background:var(--red);border-radius:50%;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;color:#fff;border:2px solid var(--bg)}
+
+/* بطاقات */
+.cs{padding:0 18px;overflow:hidden;position:relative}
+.ct{display:flex;gap:14px;transition:transform .35s ease;cursor:grab}.ct:active{cursor:grabbing}
+.ac{min-width:calc(100% - 36px);height:190px;border-radius:18px;padding:22px;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between}
+.ac.c1{background:linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%);border:1px solid rgba(212,168,67,.18)}
+.ac.c2{background:linear-gradient(135deg,#2d1b36 0%,#1a1a2e 50%,#0f3460 100%);border:1px solid rgba(212,168,67,.12)}
+.ac::before{content:'';position:absolute;top:-50%;right:-50%;width:200%;height:200%;background:radial-gradient(circle at 30% 30%,rgba(212,168,67,.06) 0%,transparent 60%)}
+.at{display:flex;justify-content:space-between;align-items:flex-start;position:relative;z-index:1}
+.aty{font-size:12px;color:var(--txt2);font-weight:600}
+.anm{font-size:13px;letter-spacing:2px;color:var(--txt2);margin-top:3px;direction:ltr;text-align:right}
+.ab{position:relative;z-index:1}
+.abl{font-size:11px;color:var(--muted)}
+.abv{font-size:26px;font-weight:800;color:var(--gold);margin-top:2px}
+.abv.hd{letter-spacing:7px;font-size:22px}
+.al{font-size:18px;font-weight:900;color:var(--gold)}
+.dots{display:flex;gap:5px;justify-content:center;margin-top:12px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--border);cursor:pointer;transition:.2s}
+.dot.on{background:var(--gold);width:22px;border-radius:4px}
+
+/* إجراءات سريعة */
+.qa{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:18px}
+.qa-i{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:.2s}
+.qa-i:active{transform:scale(.93)}
+.qa-i .qi{width:48px;height:48px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.qa-i span{font-size:10px;color:var(--txt2);font-weight:600;text-align:center}
+
+/* خدمات */
+.ss{padding:0 18px;margin-bottom:18px}
+.st{font-size:15px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:7px}
+.st::before{content:'';width:3px;height:18px;background:var(--gold-g);border-radius:2px}
+.sg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.si{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:14px 6px;text-align:center;cursor:pointer;transition:.2s}
+.si:active{transform:scale(.95);border-color:var(--gold)}
+.si .sv{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;margin:0 auto 7px;font-size:16px}
+.si span{font-size:10px;color:var(--txt2);font-weight:600;line-height:1.5}
+
+/* تنقل سفلي */
+.bn{position:fixed;bottom:0;left:0;right:0;background:var(--bg2);border-top:1px solid var(--border);display:flex;padding:6px 0;padding-bottom:calc(6px + env(safe-area-inset-bottom));z-index:100}
+.ni{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0;cursor:pointer;color:var(--muted);transition:.2s;background:0 0;border:0;font-family:'Cairo'}
+.ni i{font-size:17px}.ni span{font-size:9px;font-weight:600}.ni.on{color:var(--gold)}
+
+/* إشعارات */
+.nfi{display:flex;gap:10px;padding:14px;background:var(--card);border:1px solid var(--border);border-radius:13px;margin-bottom:8px;transition:.2s}
+.nfi .nf-ic{width:38px;height:38px;min-width:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:15px}
+.nfi .nf-c h4{font-size:12px;font-weight:700;margin-bottom:3px}
+.nfi .nf-c p{font-size:11px;color:var(--muted);line-height:1.6}
+.nfi .nf-t{font-size:10px;color:var(--muted);white-space:nowrap;margin-right:auto}
+
+/* ملف شخصي */
+.ph{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:22px;text-align:center;margin-bottom:18px}
+.pa{width:72px;height:72px;border-radius:50%;background:var(--gold-g);display:flex;align-items:center;justify-content:center;margin:0 auto 10px;font-size:28px;font-weight:800;color:#0a0a0a}
+.pn{font-size:16px;font-weight:700}
+.pp{font-size:12px;color:var(--muted);margin-top:3px}
+.ps{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:18px;font-size:11px;font-weight:600;margin-top:8px}
+.ps.pd{background:rgba(245,158,11,.12);color:var(--warn)}
+.ps.ap{background:rgba(34,197,94,.12);color:var(--green)}
+.pm{display:flex;align-items:center;gap:10px;padding:14px;background:var(--card);border:1px solid var(--border);border-radius:13px;margin-bottom:7px;cursor:pointer;transition:.2s}
+.pm:active{border-color:var(--gold)}
+.pm .pmi{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px}
+.pm .pmt{flex:1}.pm .pmt h4{font-size:13px;font-weight:600}.pm .pmt p{font-size:11px;color:var(--muted)}
+.pm i.fa-chevron-left{color:var(--muted);font-size:11px}
+
+/* خدمة تفصيلية */
+.sd-h{padding:22px 18px;text-align:center;background:var(--card);border-bottom:1px solid var(--border)}
+.sd-h .sd-i{width:58px;height:58px;border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;font-size:26px}
+.sd-h h2{font-size:18px;font-weight:700}
+.sd-h p{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.7}
+
+/* ريسبونسف */
+@media(min-width:480px){
+  body{max-width:420px;margin:0 auto;border-left:1px solid var(--border);border-right:1px solid var(--border)}
+  .bn{max-width:420px;left:50%;transform:translateX(-50%)}
+}
+
+/* سبينر */
+.spn{width:18px;height:18px;border:2.5px solid rgba(10,10,10,.3);border-top-color:#0a0a0a;border-radius:50%;animation:rot .6s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<!-- شاشة البداية -->
+<div id="splash">
+  <div class="sp-logo">A</div>
+  <div class="sp-name">آدم</div>
+  <div class="sp-bar"><div class="sp-fill"></div></div>
+</div>
+
+<!-- ========== تسجيل الدخول ========== -->
+<div id="pg-login" class="pg">
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:22px">
+    <div style="text-align:center;margin-bottom:36px">
+      <div style="width:76px;height:76px;background:var(--gold-g);border-radius:18px;display:inline-flex;align-items:center;justify-content:center;font-size:34px;font-weight:900;color:#0a0a0a;box-shadow:0 0 36px rgba(212,168,67,.2)">A</div>
+      <h1 style="font-size:26px;font-weight:800;color:var(--gold);margin-top:10px">آدم</h1>
+      <p style="font-size:12px;color:var(--muted);margin-top:3px">Adam</p>
+    </div>
+    <div style="text-align:center;margin-bottom:24px">
+      <p style="font-size:14px;color:var(--txt2);line-height:1.8">يرجى تسجيل الدخول للمتابعة<br>استخدام جميع خدمات آدم</p>
+    </div>
+    <div class="fg">
+      <label>رقم الجوال</label>
+      <div class="fw"><i class="fas fa-mobile-alt"></i><input type="tel" id="l-ph" placeholder="أدخل رقم الجوال" maxlength="9" inputmode="numeric"><div class="pfx">+967</div></div>
+    </div>
+    <div class="fg">
+      <label>كلمة المرور</label>
+      <div class="fw"><i class="fas fa-lock"></i><input type="password" id="l-pw" placeholder="أدخل كلمة المرور" maxlength="6" inputmode="numeric"><div class="tp" onclick="tglPw('l-pw',this)"><i class="fas fa-eye"></i></div></div>
+    </div>
+    <button class="bt bt-g" style="margin-top:6px" onclick="doLogin()">تسجيل الدخول كعميل</button>
+    <div style="text-align:center;margin-top:22px">
+      <span style="font-size:12px;color:var(--muted)">ليس لديك حساب؟ </span>
+      <button class="ln" onclick="go('pg-reg')">إنشاء حساب</button>
+    </div>
+    <div style="display:flex;justify-content:center;gap:18px;margin-top:36px">
+      <div style="width:40px;height:40px;background:var(--card);border:1px solid var(--border);border-radius:11px;display:flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer"><i class="fas fa-phone"></i></div>
+      <div style="width:40px;height:40px;background:var(--card);border:1px solid var(--border);border-radius:11px;display:flex;align-items:center;justify-content:center;color:#25D366;cursor:pointer"><i class="fab fa-whatsapp"></i></div>
+      <div style="width:40px;height:40px;background:var(--card);border:1px solid var(--border);border-radius:11px;display:flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer"><i class="fas fa-location-dot"></i></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== إنشاء حساب ========== -->
+<div id="pg-reg" class="pg">
+  <div class="hd"><div class="bk" onclick="go('pg-login')"><i class="fas fa-arrow-right"></i></div><h2>إنشاء حساب جديد</h2></div>
+  <div class="bd">
+    <h3 style="font-size:15px;font-weight:700;margin-bottom:18px;color:var(--gold)">البيانات الشخصية</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="fg"><label>الاسم الأول</label><div class="fw"><i class="fas fa-user"></i><input type="text" id="r-fn" placeholder="الاسم الأول"></div></div>
+      <div class="fg"><label>الاسم الثاني</label><div class="fw"><input type="text" id="r-mn" placeholder="الاسم الثاني"></div></div>
+      <div class="fg"><label>الاسم الثالث</label><div class="fw"><input type="text" id="r-tn" placeholder="الاسم الثالث"></div></div>
+      <div class="fg"><label>اللقب</label><div class="fw"><input type="text" id="r-ln" placeholder="اللقب"></div></div>
+    </div>
+    <div class="fg"><label>رقم الجوال</label><div class="fw"><i class="fas fa-mobile-alt"></i><input type="tel" id="r-ph" placeholder="أدخل رقم الجوال" maxlength="9" inputmode="numeric"><div class="pfx">+967</div></div></div>
+    <label style="font-size:12px;font-weight:600;color:var(--txt2);display:block;margin-bottom:7px">الجنس</label>
+    <div class="gnd">
+      <div class="gnd-o" onclick="selG(this,'ذكر')"><i class="fas fa-mars" style="margin-left:5px"></i> ذكر</div>
+      <div class="gnd-o" onclick="selG(this,'أنثى')"><i class="fas fa-venus" style="margin-left:5px"></i> أنثى</div>
+    </div>
+    <div class="chk" onclick="goTerms()">
+      <div class="chk-b" id="t-chk"><i class="fas fa-check"></i></div>
+      <span>لقد قرأت وأوافق على <span style="color:var(--gold);text-decoration:underline">الشروط والأحكام</span> وسياسة الخصوصية</span>
+    </div>
+    <button class="bt bt-g" onclick="doReg()">إنشاء حساب</button>
+    <button class="bt bt-d" style="margin-top:8px" onclick="go('pg-login')">رجوع</button>
+  </div>
+</div>
+
+<!-- ========== الشروط ========== -->
+<div id="pg-terms" class="pg">
+  <div class="hd"><div class="bk" onclick="go('pg-reg')"><i class="fas fa-arrow-right"></i></div><h2>الشروط والأحكام</h2></div>
+  <div class="bd">
+    <div style="text-align:center;margin-bottom:18px">
+      <div style="width:46px;height:46px;background:var(--gold-g);border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#0a0a0a">A</div>
+      <h2 style="font-size:16px;font-weight:700;margin-top:7px">آدم - Adam</h2>
+      <p style="font-size:11px;color:var(--muted)">سياسة الأمان والخصوصية - يناير 2025</p>
+    </div>
+    <div class="tc">
+      <h3>1. مقدمة عن الخدمة</h3>
+      <p>تطبيق آدم هو تطبيق مالي يوفر خدمات التحويلات المالية والحوالات المحلية والدفع الإلكتروني وغيرها من الخدمات المالية للمستخدمين في اليمن. باستخدامك لهذا التطبيق فإنك توافق على جميع الشروط والأحكام المذكورة أدناه.</p>
+      <h3>2. شروط التسجيل</h3>
+      <p>يجب أن يكون المستخدم قد بلغ سن الرشد القانوني. يجب تقديم بيانات صحيحة وكاملة عند التسجيل. يلتزم المستخدم بتحديث بياناته في حال تغيرها. لا يسمح بإنشاء أكثر من حساب واحد لكل مستخدم.</p>
+      <h3>3. التحقق من الهوية</h3>
+      <p>يتطلب التطبيق التحقق من هوية المستخدم من خلال وثيقة هوية رسمية. يجب أن تكون الصور المقدمة واضحة ومقروءة. يحتفظ التطبيق بحق رفض الوثائق غير الواضحة أو المزورة.</p>
+      <h3>4. الأمان والخصوصية</h3>
+      <p>يتم تشفير جميع البيانات الشخصية والمالية باستخدام أحدث تقنيات التشفير. لا يتم مشاركة بيانات المستخدم مع أطراف ثالثة إلا بموافقته أو كما يقتضي القانون.</p>
+      <h3>5. الخدمات المالية</h3>
+      <p>جميع المعاملات المالية تخضع لشروط وأحكام خاصة بكل خدمة. يتحمل المستخدم المسؤولية الكاملة عن صحة البيانات المقدمة في المعاملات.</p>
+      <h3>6. المسؤولية المحدودة</h3>
+      <p>لا يتحمل التطبيق المسؤولية عن أي خسائر ناتجة عن استخدام غير صحيح للخدمات.</p>
+      <h3>7. التعديلات على الشروط</h3>
+      <p>يحتفظ التطبيق بحق تعديل هذه الشروط في أي وقت مع إبلاغ المستخدمين.</p>
+      <h3>8. جهة الاتصال</h3>
+      <p>لأي استفسارات: ahmed1995ali123452@gmail.com</p>
+    </div>
+    <button class="bt bt-g" style="margin-top:18px" onclick="agreeT()">أوافق على الشروط والأحكام</button>
+  </div>
+</div>
+
+<!-- ========== التحقق ========== -->
+<div id="pg-otp" class="pg">
+  <div class="hd"><div class="bk" onclick="go('pg-reg')"><i class="fas fa-arrow-right"></i></div><h2>التحقق</h2></div>
+  <div class="bd" style="text-align:center">
+    <div style="width:60px;height:60px;background:var(--card);border:1px solid var(--border);border-radius:15px;display:inline-flex;align-items:center;justify-content:center;font-size:24px;color:var(--gold);margin-bottom:18px"><i class="fas fa-shield-halved"></i></div>
+    <h3 style="font-size:17px;font-weight:700;margin-bottom:6px">أدخل بيانات التحقق</h3>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:6px">تم إرسال رمز التحقق المكون من 6 أرقام إلى</p>
+    <p style="font-size:14px;font-weight:700;color:var(--gold);direction:ltr" id="v-phd">+967 XXXXXXXXX</p>
+    <div class="otp" id="otp-c">
+      <input class="otp-b" type="tel" maxlength="1" inputmode="numeric" oninput="otIn(this,0)" onkeydown="otKd(event,0)">
+      <input class="otp-b" type="tel" maxlength="1" inputmode="numeric" oninput="otIn(this,1)" onkeydown="otKd(event,1)">
+      <input class="otp-b" type="tel" maxlength="1" inputmode="numeric" oninput="otIn(this,2)" onkeydown="otKd(event,2)">
+      <input class="otp-b" type="tel" maxlength="1" inputmode="numeric" oninput="otIn(this,3)" onkeydown="otKd(event,3)">
+      <input class="otp-b" type="tel" maxlength="1" inputmode="numeric" oninput="otIn(this,4)" onkeydown="otKd(event,4)">
+      <input class="otp-b" type="tel" maxlength="1" inputmode="numeric" oninput="otIn(this,5)" onkeydown="otKd(event,5)">
+    </div>
+    <div class="otm">سوف يغلق البوابة بعد <span id="ot-tv">09:56</span></div>
+    <button class="bt bt-g" style="margin-top:8px" onclick="doVerify()">تأكيد</button>
+    <div style="margin-top:14px"><span style="font-size:12px;color:var(--muted)">لم تستلم الرمز؟ </span><button class="ln" onclick="resend()">إعادة إرسال</button></div>
+  </div>
+</div>
+
+<!-- ========== بيانات الهوية ========== -->
+<div id="pg-id" class="pg">
+  <div class="hd"><div class="bk" onclick="go('pg-otp')"><i class="fas fa-arrow-right"></i></div><h2>تحديث بيانات الهوية</h2></div>
+  <div class="bd">
+    <h3 style="font-size:14px;font-weight:700;margin-bottom:14px;color:var(--gold)">النموذج الأساسي</h3>
+    <div class="fg"><label>نوع الهوية</label><div class="fw"><i class="fas fa-id-card"></i><select id="i-tp"><option value="">اختر نوع الهوية</option><option>بطاقة شخصية</option><option>جواز سفر</option><option>رخصة قيادة</option></select></div></div>
+    <div class="fg"><label>الجنسية</label><div class="fw"><i class="fas fa-flag"></i><select id="i-nat"><option value="">اختر الجنسية</option><option>يمني</option><option>سعودي</option><option>أماراتي</option><option>عماني</option><option>كويتي</option><option>بحريني</option><option>قطري</option><option>مصري</option><option>أردني</option><option>عراقي</option><option>سوري</option><option>لبناني</option><option>فلسطيني</option><option>سوداني</option><option>ليبي</option><option>تونسي</option><option>جزائري</option><option>مغربي</option><option>أخرى</option></select></div></div>
+    <div class="fg"><label>رقم الهوية / الجواز</label><div class="fw"><i class="fas fa-hashtag"></i><input type="text" id="i-num" placeholder="أدخل رقم الهوية أو الجواز"></div></div>
+    <div class="fg"><label>جهة الإصدار</label><div class="fw"><i class="fas fa-building"></i><input type="text" id="i-iss" placeholder="أدخل جهة الإصدار"></div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="fg"><label>تاريخ الإصدار</label><div class="fw"><i class="fas fa-calendar"></i><input type="date" id="i-idt"></div></div>
+      <div class="fg"><label>تاريخ الانتهاء</label><div class="fw"><i class="fas fa-calendar-check"></i><input type="date" id="i-edt"></div></div>
+    </div>
+    <div class="fg"><label>مكان الميلاد</label><div class="fw"><i class="fas fa-map-pin"></i><input type="text" id="i-bpl" placeholder="أدخل مكان الميلاد"></div></div>
+    <div class="fg"><label>تاريخ الميلاد</label><div class="fw"><i class="fas fa-cake-candles"></i><input type="date" id="i-bdt"></div></div>
+    <div class="fg"><label>الدولة</label><div class="fw"><i class="fas fa-globe"></i><input type="text" id="i-co" placeholder="أدخل الدولة" value="اليمن"></div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="fg"><label>المدينة</label><div class="fw"><i class="fas fa-city"></i><input type="text" id="i-ci" placeholder="المدينة"></div></div>
+      <div class="fg"><label>المديرية</label><div class="fw"><i class="fas fa-map"></i><input type="text" id="i-dir" placeholder="المديرية"></div></div>
+    </div>
+    <div class="fg"><label>المنطقة</label><div class="fw"><i class="fas fa-location-dot"></i><input type="text" id="i-ar" placeholder="أدخل المنطقة"></div></div>
+    <div class="fg"><label>عنوان الإقامة الحالي</label><div class="fw"><i class="fas fa-house"></i><input type="text" id="i-ad" placeholder="أدخل عنوان الإقامة"></div></div>
+    <button class="bt bt-g" style="margin-top:6px" onclick="doIdSubmit()">استمرار</button>
+  </div>
+</div>
+
+<!-- ========== رفع الصور ========== -->
+<div id="pg-ph" class="pg">
+  <div class="hd"><div class="bk" onclick="go('pg-id')"><i class="fas fa-arrow-right"></i></div><h2>رفع صور الهوية</h2></div>
+  <div class="bd">
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:13px;padding:14px;margin-bottom:18px;display:flex;gap:10px;align-items:flex-start">
+      <div style="width:36px;height:36px;min-width:36px;background:rgba(245,158,11,.12);border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--warn);font-size:16px"><i class="fas fa-circle-info"></i></div>
+      <div><h4 style="font-size:12px;font-weight:700;margin-bottom:3px">تعليمات التصوير</h4><p style="font-size:11px;color:var(--muted);line-height:1.7">يرجى التأكد من وضوح الصور وجودتها. يجب أن تكون جميع تفاصيل الهوية مقروءة.</p></div>
+    </div>
+    <h3 style="font-size:13px;font-weight:700;margin-bottom:14px">الوجه الأمامي للهوية</h3>
+    <div class="pu" id="ph-f" onclick="openPP('front')"><div class="ui"><i class="fas fa-id-card"></i></div><h4>الوجه الأمامي</h4><p>اضغط لرفع صورة الوجه الأمامي</p><div class="ov"><i class="fas fa-eye"></i></div></div>
+    <h3 style="font-size:13px;font-weight:700;margin-bottom:14px">الوجه الخلفي للهوية</h3>
+    <div class="pu" id="ph-b" onclick="openPP('back')"><div class="ui"><i class="fas fa-id-card-clip"></i></div><h4>الوجه الخلفي</h4><p>اضغط لرفع صورة الوجه الخلفي</p><div class="ov"><i class="fas fa-eye"></i></div></div>
+    <h3 style="font-size:13px;font-weight:700;margin-bottom:14px">صورة سيلفي مع الهوية</h3>
+    <div class="pu" id="ph-s" onclick="openPP('selfie')"><div class="ui"><i class="fas fa-camera-retro"></i></div><h4>صورة شخصية (سيلفي)</h4><p>اضغط لرفع صورة سيلفي مع الهوية</p><div class="ov"><i class="fas fa-eye"></i></div></div>
+    <button class="bt bt-g" style="margin-top:10px" onclick="doPhSubmit()">تحديث بيانات الهوية</button>
+  </div>
+</div>
+
+<!-- مودال اختيار صورة -->
+<div class="mo" id="mo-pp">
+  <div class="mb">
+    <div class="mi" style="color:var(--gold)"><i class="fas fa-image"></i></div>
+    <h3>أضف صورة ورسوم توضيحية</h3>
+    <p>اختر طريقة إضافة الصورة</p>
+    <div class="ma" style="flex-direction:column;gap:7px">
+      <button class="bt bt-g" onclick="pickP('gallery')"><i class="fas fa-image"></i> اختر صورة</button>
+      <button class="bt bt-o" onclick="pickP('camera')"><i class="fas fa-camera"></i> التقاط صورة</button>
+      <button class="bt bt-d" onclick="clPP()">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== الصفحة الرئيسية ========== -->
+<div id="pg-home" class="pg">
+  <div class="hh">
+    <div style="display:flex;align-items:center;gap:9px">
+      <div style="width:36px;height:36px;background:var(--gold-g);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;color:#0a0a0a">A</div>
+      <div><div style="font-size:13px;font-weight:700">مرحبًا، <span id="h-un">المستخدم</span></div><div style="font-size:10px;color:var(--muted)">آدم للخدمات المالية</div></div>
+    </div>
+    <div style="display:flex;gap:7px">
+      <button class="ub" onclick="go('pg-idu')"><i class="fas fa-sync-alt"></i> تحديث</button>
+      <div class="nb" onclick="go('pg-noti')"><i class="fas fa-bell"></i><div class="dg" id="n-bg">3</div></div>
+    </div>
+  </div>
+  <div style="flex:1;overflow-y:auto;padding-bottom:88px" id="h-scroll">
+    <div class="cs"><div class="ct" id="c-track">
+      <div class="ac c1">
+        <div class="at"><div><div class="aty">البطاقة الإلكترونية</div><div class="anm">**** **** **** 4521</div></div><div class="al">ADAM</div></div>
+        <div class="ab"><div class="abl">الرصيد المتاح</div><div class="abv" id="b-d1">0.00 ر.ي</div></div>
+      </div>
+      <div class="ac c2">
+        <div class="at"><div><div class="aty">البطاقة الشخصية</div><div class="anm">**** **** **** 7832</div></div><div class="al">ADAM</div></div>
+        <div class="ab"><div class="abl">الرصيد المتاح</div><div class="abv" id="b-d2">0.00 ر.ي</div></div>
+      </div>
+    </div></div>
+    <div class="dots"><div class="dot on" onclick="sldC(0)"></div><div class="dot" onclick="sldC(1)"></div></div>
+    <div style="text-align:center;margin:10px 0"><button style="background:0 0;border:0;color:var(--muted);font-size:11px;cursor:pointer;font-family:'Cairo'" onclick="tglBal()"><i class="fas fa-eye-slash" id="b-eye"></i> <span id="b-tx">إخفاء الرصيد</span></button></div>
+    <div class="qa">
+      <div class="qa-i" onclick="ts('سيتم تفعيل هذه الخدمة قريبًا','in')"><div class="qi" style="background:rgba(34,197,94,.12);color:var(--green)"><i class="fas fa-arrow-up"></i></div><span>إرسال</span></div>
+      <div class="qa-i" onclick="ts('سيتم تفعيل هذه الخدمة قريبًا','in')"><div class="qi" style="background:rgba(59,130,246,.12);color:var(--blue)"><i class="fas fa-arrow-down"></i></div><span>استقبال</span></div>
+      <div class="qa-i" onclick="ts('سيتم تفعيل هذه الخدمة قريبًا','in')"><div class="qi" style="background:rgba(168,85,247,.12);color:#A855F7"><i class="fas fa-qrcode"></i></div><span>مسح QR</span></div>
+      <div class="qa-i" onclick="ts('سيتم تفعيل هذه الخدمة قريبًا','in')"><div class="qi" style="background:rgba(245,158,11,.12);color:var(--warn)"><i class="fas fa-plus"></i></div><span>شحن</span></div>
+    </div>
+    <div class="ss"><div class="st">الخدمات</div><div class="sg" id="h-svc"></div></div>
+  </div>
+  <div class="bn" id="mn"></div>
+</div>
+
+<!-- ========== الخدمات ========== -->
+<div id="pg-svc" class="pg">
+  <div class="hd"><h2>جميع الخدمات</h2></div>
+  <div class="bd" style="padding-bottom:100px"><div class="sg" style="grid-template-columns:repeat(3,1fr)" id="s-all"></div></div>
+  <div class="bn" id="n-svc"></div>
+</div>
+
+<!-- ========== التقارير ========== -->
+<div id="pg-rpt" class="pg">
+  <div class="hd"><h2>التقارير</h2></div>
+  <div class="bd" style="padding-bottom:100px">
+    <div style="text-align:center;padding:28px 0">
+      <div style="width:60px;height:60px;background:var(--card);border:1px solid var(--border);border-radius:15px;display:inline-flex;align-items:center;justify-content:center;font-size:24px;color:var(--muted);margin-bottom:14px"><i class="fas fa-receipt"></i></div>
+      <h3 style="font-size:15px;font-weight:700;margin-bottom:5px">لا توجد معاملات بعد</h3>
+      <p style="font-size:12px;color:var(--muted)">ستظهر جميع معاملاتك المالية هنا</p>
+    </div>
+  </div>
+  <div class="bn" id="n-rpt"></div>
+</div>
+
+<!-- ========== الإشعارات ========== -->
+<div id="pg-noti" class="pg">
+  <div class="hd"><div class="bk" onclick="go('pg-home')"><i class="fas fa-arrow-right"></i></div><h2>الإشعارات</h2><div class="sp"></div><button style="background:0 0;border:0;color:var(--gold);font-family:'Cairo';font-size:12px;font-weight:600;cursor:pointer" onclick="clrNoti()">مسح الكل</button></div>
+  <div class="bd" style="padding-bottom:100px" id="n-list">
+    <div class="nfi"><div class="nf-ic" style="background:rgba(212,168,67,.12);color:var(--gold)"><i class="fas fa-star"></i></div><div class="nf-c"><h4>مرحبًا بك في آدم</h4><p>تم إنشاء حسابك بنجاح. سيتم مراجعة بياناتك وتفعيل حسابك.</p></div><div class="nf-t">الآن</div></div>
+    <div class="nfi"><div class="nf-ic" style="background:rgba(59,130,246,.12);color:var(--blue)"><i class="fas fa-shield-halved"></i></div><div class="nf-c"><h4>تأمين الحساب</h4><p>ننصحك بتغيير كلمة المرور المؤقتة فور تسجيل الدخول.</p></div><div class="nf-t">الآن</div></div>
+    <div class="nfi"><div class="nf-ic" style="background:rgba(34,197,94,.12);color:var(--green)"><i class="fas fa-bell"></i></div><div class="nf-c"><h4>تحديث النظام</h4><p>تم تحديث التطبيق بإضافات جديدة وميزات محسّنة.</p></div><div class="nf-t">الآن</div></div>
+  </div>
+  <div class="bn" id="n-noti"></div>
+</div>
+
+<!-- ========== الملف الشخصي ========== -->
+<div id="pg-prf" class="pg">
+  <div class="hd"><h2>الملف الشخصي</h2></div>
+  <div class="bd" style="padding-bottom:100px">
+    <div class="ph">
+      <div class="pa" id="p-av">م</div>
+      <div class="pn" id="p-nm">المستخدم</div>
+      <div class="pp" id="p-ph">+967 XXXXXXXXX</div>
+      <div class="ps pd" id="p-st"><i class="fas fa-clock"></i><span>قيد المراجعة</span></div>
+    </div>
+    <div class="pm" onclick="ts('سيتم تفعيل هذه الميزة قريبًا','in')"><div class="pmi" style="background:rgba(212,168,67,.12);color:var(--gold)"><i class="fas fa-user-pen"></i></div><div class="pmt"><h4>تعديل البيانات الشخصية</h4><p>تحديث اسمك ومعلوماتك</p></div><i class="fas fa-chevron-left"></i></div>
+    <div class="pm" onclick="go('pg-idu')"><div class="pmi" style="background:rgba(59,130,246,.12);color:var(--blue)"><i class="fas fa-id-card"></i></div><div class="pmt"><h4>بيانات الهوية</h4><p>عرض وتحديث بيانات هويتك</p></div><i class="fas fa-chevron-left"></i></div>
+    <div class="pm" onclick="ts('سيتم تفعيل هذه الميزة قريبًا','in')"><div class="pmi" style="background:rgba(34,197,94,.12);color:var(--green)"><i class="fas fa-lock"></i></div><div class="pmt"><h4>تغيير كلمة المرور</h4><p>تحديث كلمة المرور الخاصة بك</p></div><i class="fas fa-chevron-left"></i></div>
+    <div class="pm" onclick="ts('سيتم تفعيل هذه الميزة قريبًا','in')"><div class="pmi" style="background:rgba(168,85,247,.12);color:#A855F7"><i class="fas fa-language"></i></div><div class="pmt"><h4>اللغة</h4><p>العربية</p></div><i class="fas fa-chevron-left"></i></div>
+    <div class="pm" onclick="ts('سيتم تفعيل هذه الميزة قريبًا','in')"><div class="pmi" style="background:rgba(245,158,11,.12);color:var(--warn)"><i class="fas fa-circle-question"></i></div><div class="pmt"><h4>المساعدة والدعم</h4><p>تواصل مع فريق الدعم</p></div><i class="fas fa-chevron-left"></i></div>
+    <div class="pm" onclick="ts('سيتم تفعيل هذه الميزة قريبًا','in')"><div class="pmi" style="background:rgba(6,182,212,.12);color:#06B6D4"><i class="fas fa-circle-info"></i></div><div class="pmt"><h4>عن التطبيق</h4><p>الإصدار 1.0.0</p></div><i class="fas fa-chevron-left"></i></div>
+    <button class="bt bt-d" style="margin-top:18px;border-color:var(--red);color:var(--red)" onclick="doLogout()"><i class="fas fa-right-from-bracket"></i> تسجيل الخروج</button>
+  </div>
+  <div class="bn" id="n-prf"></div>
+</div>
+
+<!-- ========== تحديث الهوية ========== -->
+<div id="pg-idu" class="pg">
+  <div class="hd"><div class="bk" onclick="go('pg-home')"><i class="fas fa-arrow-right"></i></div><h2>تحديث بيانات الهوية</h2></div>
+  <div class="bd" id="idu-bd"></div>
+</div>
+
+<!-- ========== تفاصيل خدمة ========== -->
+<div id="pg-sd" class="pg">
+  <div class="hd"><div class="bk" onclick="go('pg-home')"><i class="fas fa-arrow-right"></i></div><h2 id="sd-t">الخدمة</h2></div>
+  <div id="sd-b" style="flex:1;overflow-y:auto"></div>
+</div>
+
+<!-- مودال عام -->
+<div class="mo" id="mo-g"><div class="mb" id="mo-gc"></div></div>
+
+<!-- inputs مخفية -->
+<input type="file" id="fi-g" accept="image/*" style="display:none" onchange="hFile(event)">
+<input type="file" id="fi-c" accept="image/*" capture="environment" style="display:none" onchange="hFile(event)">
+
+<script>
+/* ===== الحالة ===== */
+let S={
+  pg:'pg-login',regD:{},terms:false,gender:'',otp:'',pw:'',
+  photos:{front:null,back:null,selfie:null},phTarget:'',
+  balHid:false,card:0,
+  users:JSON.parse(localStorage.getItem('au')||'[]'),
+  cur:JSON.parse(localStorage.getItem('ac')||'null'),
+  fbOk:false
+};
+
+/* ===== Firebase ===== */
+// ضع مفاتيح Firebase هنا عند الحصول عليها
+let fbConfig={
+  // apiKey:"",
+  // authDomain:"",
+  // databaseURL:"",
+  // projectId:"",
+  // storageBucket:""
+};
+
+let db=null,stg=null;
+try{
+  if(fbConfig.apiKey){
+    firebase.initializeApp(fbConfig);
+    db=firebase.database();
+    stg=firebase.storage();
+    S.fbOk=true;
+  }
+}catch(e){console.log('Firebase غير متصل، استخدام التخزين المحلي');}
+
+/* ===== حفظ وقراءة ===== */
+function saveUsers(){localStorage.setItem('au',JSON.stringify(S.users))}
+function saveCur(){localStorage.setItem('ac',JSON.stringify(S.cur))}
+
+/* ===== التهيئة ===== */
+window.addEventListener('load',()=>{
+  setTimeout(()=>{
+    document.getElementById('splash').classList.add('out');
+    setTimeout(()=>{
+      document.getElementById('splash').style.display='none';
+      if(S.cur&&S.cur.approved)loadHome();else go('pg-login');
+    },500);
+  },2200);
+  buildNav('mn');buildNav('n-svc');buildNav('n-rpt');buildNav('n-noti');buildNav('n-prf');
+  buildSvc();initSwipe();
+});
+
+/* ===== التنقل ===== */
+function go(id){
+  document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on'));
+  const t=document.getElementById(id);if(t){t.classList.add('on');S.pg=id;}
+  const m={'pg-home':0,'pg-svc':1,'pg-rpt':2,'pg-noti':3,'pg-prf':4};
+  if(m[id]!==undefined)updNav(m[id]);
+}
+
+function tab(id,btn){
+  go(id);
+  document.querySelectorAll('.bn').forEach(n=>{
+    const ps=['pg-home','pg-svc','pg-rpt','pg-noti','pg-prf'];
+    const it=n.querySelectorAll('.ni');
+    const idx=ps.indexOf(id);
+    it.forEach((b,i)=>b.classList.toggle('on',i===idx));
+  });
+}
+
+function buildNav(tid){
+  const ps=['pg-home','pg-svc','pg-rpt','pg-noti','pg-prf'];
+  const ic=['fa-house','fa-th-large','fa-chart-line','fa-bell','fa-user'];
+  const lb=['الرئيسية','الخدمات','التقارير','الإشعارات','الملف'];
+  const t=document.getElementById(tid);if(!t)return;
+  t.innerHTML=ps.map((p,i)=>`<button class="ni${i===0?' on':''}" onclick="tab('${p}',this)"><i class="fas ${ic[i]}"></i><span>${lb[i]}</span></button>`).join('');
+}
+
+function updNav(idx){
+  document.querySelectorAll('.bn').forEach(n=>{
+    n.querySelectorAll('.ni').forEach((b,i)=>b.classList.toggle('on',i===idx));
+  });
+}
+
+/* ===== التوست ===== */
+function ts(msg,type='in'){
+  const ic={ok:'fa-check-circle',er:'fa-times-circle',in:'fa-info-circle',wn:'fa-exclamation-triangle'};
+  const t=document.createElement('div');t.className=`ts ${type}`;
+  t.innerHTML=`<i class="fas ${ic[type]}"></i> ${msg}`;
+  document.body.appendChild(t);
+  requestAnimationFrame(()=>t.classList.add('sh'));
+  setTimeout(()=>{t.classList.remove('sh');setTimeout(()=>t.remove(),350);},3000);
+}
+
+/* ===== كلمة المرور ===== */
+function tglPw(id,btn){
+  const i=document.getElementById(id),ic=btn.querySelector('i');
+  if(i.type==='password'){i.type='text';ic.className='fas fa-eye-slash';}
+  else{i.type='password';ic.className='fas fa-eye';}
+}
+
+/* ===== الجنس ===== */
+function selG(el,g){document.querySelectorAll('.gnd-o').forEach(o=>o.classList.remove('sel'));el.classList.add('sel');S.gender=g;}
+
+/* ===== الشروط ===== */
+function goTerms(){if(S.terms){S.terms=false;document.getElementById('t-chk').classList.remove('on');return;}go('pg-terms');}
+function agreeT(){S.terms=true;document.getElementById('t-chk').classList.add('on');go('pg-reg');ts('تم الموافقة على الشروط والأحكام','ok');}
+
+/* ===== التسجيل ===== */
+function doReg(){
+  const fn=v('r-fn'),mn=v('r-mn'),tn=v('r-tn'),ln=v('r-ln'),ph=v('r-ph');
+  if(!fn)return ts('يرجى إدخال الاسم الأول','er');
+  if(!mn)return ts('يرجى إدخال الاسم الثاني','er');
+  if(!tn)return ts('يرجى إدخال الاسم الثالث','er');
+  if(!ln)return ts('يرجى إدخال اللقب','er');
+  if(!ph||ph.length<9)return ts('يرجى إدخال رقم جوال صحيح','er');
+  if(!S.gender)return ts('يرجى اختيار الجنس','er');
+  if(!S.terms)return ts('يرجى الموافقة على الشروط والأحكام','er');
+  if(S.users.find(u=>u.phone===ph))return ts('يوجد حساب مسجل بهذا الرقم بالفعل','er');
+  S.regD={fn,mn,tn,ln,phone:ph,gender:S.gender,fullName:`${fn} ${mn} ${tn} ${ln}`};
+  S.otp=String(Math.floor(100000+Math.random()*900000));
+  document.getElementById('v-phd').textContent=`+967 ${ph}`;
+  ts(`رمز التحقق: ${S.otp}`,'in');
+  startOtm();go('pg-otp');
+}
+
+/* ===== OTP ===== */
+let otmI,otmS=596;
+function startOtm(){clearInterval(otmI);otmS=596;updOtm();otmI=setInterval(()=>{otmS--;if(otmS<=0){clearInterval(otmI);ts('انتهى وقت التحقق، يرجى إعادة الإرسال','wn');}updOtm();},1000);}
+function updOtm(){const m=Math.floor(otmS/60),s=otmS%60;const e=document.getElementById('ot-tv');if(e)e.textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;}
+function otIn(el,i){const bs=document.querySelectorAll('.otp-b');if(el.value.length===1&&i<5)bs[i+1].focus();}
+function otKd(e,i){const bs=document.querySelectorAll('.otp-b');if(e.key==='Backspace'&&!bs[i].value&&i>0)bs[i-1].focus();}
+function doVerify(){
+  let c='';document.querySelectorAll('.otp-b').forEach(b=>c+=b.value);
+  if(c.length!==6)return ts('يرجى إدخال رمز التحقق كاملاً','er');
+  if(c!==S.otp)return ts('رمز التحقق غير صحيح','er');
+  clearInterval(otmI);ts('تم التحقق بنجاح','ok');go('pg-id');
+}
+function resend(){
+  S.otp=String(Math.floor(100000+Math.random()*900000));
+  ts(`رمز التحقق الجديد: ${S.otp}`,'in');
+  startOtm();document.querySelectorAll('.otp-b').forEach(b=>b.value='');
+  document.querySelector('.otp-b').focus();
+}
+
+/* ===== بيانات الهوية ===== */
+function doIdSubmit(){
+  const fs=['i-tp','i-nat','i-num','i-iss','i-idt','i-edt','i-bpl','i-bdt','i-co','i-ci','i-dir','i-ar','i-ad'];
+  const ls=['نوع الهوية','الجنسية','رقم الهوية','جهة الإصدار','تاريخ الإصدار','تاريخ الانتهاء','مكان الميلاد','تاريخ الميلاد','الدولة','المدينة','المديرية','المنطقة','عنوان الإقامة'];
+  for(let i=0;i<fs.length;i++){if(!v(fs[i])){ts(`يرجى إدخال ${ls[i]}`,'er');document.getElementById(fs[i]).focus();return;}}
+  const idD={};fs.forEach(f=>idD[f]=v(f));
+  S.regD.identity=idD;ts('تم حفظ بيانات الهوية','ok');go('pg-ph');
+}
+
+/* ===== الصور ===== */
+function openPP(t){if(S.photos[t])return;S.phTarget=t;document.getElementById('mo-pp').classList.add('sh');}
+function clPP(){document.getElementById('mo-pp').classList.remove('sh');}
+function pickP(src){clPP();const inp=src==='camera'?document.getElementById('fi-c'):document.getElementById('fi-g');inp.onchange=hFile;inp.click();}
+function hFile(e){
+  const f=e.target.files[0];if(!f)return;
+  if(f.size>5*1024*1024){ts('حجم الصورة كبير جدًا','er');return;}
+  const r=new FileReader();
+  r.onload=ev=>{
+    S.photos[S.phTarget]=ev.target.result;
+    const c=document.getElementById(`ph-${S.phTarget[0]}`);
+    c.classList.add('ok');
+    let img=c.querySelector('img');if(!img){img=document.createElement('img');c.insertBefore(img,c.querySelector('.ov'));}
+    img.src=ev.target.result;ts('تم رفع الصورة بنجاح','ok');
+  };
+  r.readAsDataURL(f);e.target.value='';
+}
+
+/* ===== إرسال الصور والحساب ===== */
+function doPhSubmit(){
+  if(!S.photos.front)return ts('يرجى رفع صورة الوجه الأمامي','er');
+  if(!S.photos.back)return ts('يرجى رفع صورة الوجه الخلفي','er');
+  if(!S.photos.selfie)return ts('يرجى رفع صورة السيلفي','er');
+  S.pw=String(Math.floor(100000+Math.random()*900000));
+  const user={id:Date.now(),...S.regD,password:S.pw,photos:{...S.photos},approved:false,status:'pending',createdAt:new Date().toISOString(),balance:0,devInfo:getDev()};
+  S.users.push(user);saveUsers();
+
+  // محاولة الرفع لـ Firebase
+  if(S.fbOk&&stg){
+    const ref=stg.ref(`users/${user.id}`);
+    ['front','back','selfie'].forEach(t=>{
+      ref.child(`${t}.jpg`).putString(user.photos[t],'data_url').catch(()=>{});
+    });
+  }
+
+  showMo('fa-key','تم إنشاء الحساب بنجاح',
+    `كلمة المرور: <span style="color:var(--gold);font-size:20px;font-weight:900;direction:ltr;display:inline-block">${S.pw}</span><br><span style="font-size:11px;color:var(--muted)">تم إرسال كلمة المرور إلى رقم جوالك</span><br><span style="font-size:11px;color:var(--muted)">سيتم مراجعة بياناتك وتفعيل الحساب بعد الموافقة</span>`,
+    [{t:'تسجيل الدخول',c:'bt-g',fn:()=>{clMo();resetReg();go('pg-login');}}]
+  );
+}
+
+function resetReg(){
+  ['r-fn','r-mn','r-tn','r-ln','r-ph'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  document.querySelectorAll('.gnd-o').forEach(o=>o.classList.remove('sel'));S.gender='';S.terms=false;
+  document.getElementById('t-chk').classList.remove('on');S.photos={front:null,back:null,selfie:null};
+  ['i-tp','i-nat','i-num','i-iss','i-idt','i-edt','i-bpl','i-bdt','i-ci','i-dir','i-ar','i-ad'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  document.getElementById('i-co').value='اليمن';
+  ['ph-f','ph-b','ph-s'].forEach(id=>{const c=document.getElementById(id);c.classList.remove('ok');const img=c.querySelector('img');if(img)img.remove();});
+  document.querySelectorAll('.otp-b').forEach(b=>b.value='');clearInterval(otmI);
+}
+
+/* ===== تسجيل الدخول ===== */
+function doLogin(){
+  const ph=v('l-ph'),pw=v('l-pw');
+  if(!ph||ph.length<9)return ts('يرجى إدخال رقم جوال صحيح','er');
+  if(!pw)return ts('يرجى إدخال كلمة المرور','er');
+  const u=S.users.find(x=>x.phone===ph&&x.password===pw);
+  if(!u)return ts('لا يوجد حساب بهذا الرقم، يرجى إنشاء حساب جديد','er');
+  if(!u.approved)return ts('حسابك قيد المراجعة ولم يتم تفعيله بعد','wn');
+  S.cur=u;saveCur();ts('تم تسجيل الدخول بنجاح','ok');loadHome();
+}
+
+function loadHome(){
+  const u=S.cur;
+  document.getElementById('h-un').textContent=u.fn||'المستخدم';
+  document.getElementById('p-nm').textContent=u.fullName||'المستخدم';
+  document.getElementById('p-ph').textContent=`+967 ${u.phone}`;
+  document.getElementById('p-av').textContent=(u.fn||'م')[0];
+  const st=document.getElementById('p-st');
+  if(u.approved){st.className='ps ap';st.innerHTML='<i class="fas fa-check-circle"></i><span>حساب مفعّل</span>';}
+  else{st.className='ps pd';st.innerHTML='<i class="fas fa-clock"></i><span>قيد المراجعة</span>';}
+  loadIdu();go('pg-home');
+}
+
+function doLogout(){
+  showMo('fa-right-from-bracket','تسجيل الخروج','هل أنت متأكد من رغبتك في تسجيل الخروج؟',
+    [{t:'إلغاء',c:'bt-d',fn:clMo},{t:'تسجيل الخروج',c:'bt-g',fn:()=>{clMo();S.cur=null;localStorage.removeItem('ac');go('pg-login');ts('تم تسجيل الخروج','in');}}]
+  );
+}
+
+/* ===== المودال ===== */
+function showMo(ic,title,body,acts){
+  const c=document.getElementById('mo-gc');
+  c.innerHTML=`<div class="mi" style="color:var(--gold)"><i class="fas ${ic}"></i></div><h3>${title}</h3><p>${body}</p><div class="ma">${acts.map(a=>`<button class="bt ${a.c}" style="flex:1" id="ma-${a.t}">${a.t}</button>`).join('')}</div>`;
+  acts.forEach(a=>{document.getElementById(`ma-${a.t}`).onclick=a.fn;});
+  document.getElementById('mo-g').classList.add('sh');
+}
+function clMo(){document.getElementById('mo-g').classList.remove('sh');}
+
+/* ===== الرصيد ===== */
+function tglBal(){
+  S.balHid=!S.balHid;
+  ['b-d1','b-d2'].forEach(id=>{
+    const e=document.getElementById(id);if(!e)return;
+    if(S.balHid){e.textContent='••••••';e.classList.add('hd');}
+    else{e.textContent='0.00 ر.ي';e.classList.remove('hd');}
+  });
+  document.getElementById('b-eye').className=S.balHid?'fas fa-eye':'fas fa-eye-slash';
+  document.getElementById('b-tx').textContent=S.balHid?'إظهار الرصيد':'إخفاء الرصيد';
+}
+
+/* ===== سحب البطاقات ===== */
+function initSwipe(){
+  const tr=document.getElementById('c-track');if(!tr)return;
+  let sx=0,cx=0,drag=false;
+  tr.addEventListener('touchstart',e=>{drag=true;sx=e.touches[0].clientX;tr.style.transition='none';});
+  tr.addEventListener('touchmove',e=>{if(!drag)return;cx=e.touches[0].clientX-sx;const off=-S.card*(tr.parentElement.offsetWidth-36)+cx;tr.style.transform=`translateX(${off}px)`;});
+  tr.addEventListener('touchend',()=>{drag=false;tr.style.transition='transform .35s ease';if(Math.abs(cx)>50){if(cx<0&&S.card<1)S.card++;else if(cx>0&&S.card>0)S.card--;}sldC(S.card);cx=0;});
+}
+function sldC(i){
+  S.card=i;const tr=document.getElementById('c-track');
+  if(tr){const off=-i*(tr.parentElement.offsetWidth-36);tr.style.transition='transform .35s ease';tr.style.transform=`translateX(${off}px)`;}
+  document.querySelectorAll('.dot').forEach((d,j)=>d.classList.toggle('on',j===i));
+}
+
+/* ===== الخدمات ===== */
+const SVCS=[
+  {n:'التحويلات المالية',ic:'fa-money-bill-transfer',cl:'var(--green)',bg:'rgba(34,197,94,.12)',d:'قم بتحويل الأموال إلى أي حساب داخل التطبيق أو إلى حسابات بنكية أخرى بسرعة وأمان.'},
+  {n:'الحوالات المحلية',ic:'fa-building-columns',cl:'var(--blue)',bg:'rgba(59,130,246,.12)',d:'أرسل حوالات محلية إلى أي مديرية أو مدينة في اليمن بسهولة.'},
+  {n:'الشحن والسداد',ic:'fa-mobile-screen-button',cl:'#A855F7',bg:'rgba(168,85,247,.12)',d:'اشحن رصيد هاتفك أو سدد فواتير الخدمات المختلفة.'},
+  {n:'شراء أونلاين',ic:'fa-cart-shopping',cl:'#EC4899',bg:'rgba(236,72,153,.12)',d:'تسوق من المتاجر الإلكترونية ودفع باستخدام بطاقة آدم.'},
+  {n:'دفع المشتريات',ic:'fa-credit-card',cl:'var(--warn)',bg:'rgba(245,158,11,.12)',d:'ادفع مشترياتك في المتاجر والمراكز التجارية باستخدام QR.'},
+  {n:'السحب النقدي',ic:'fa-money-bill-wave',cl:'var(--red)',bg:'rgba(239,68,68,.12)',d:'اسحب أموالك نقدًا من أي وكيل أو نقطة سحب معتمدة.'},
+  {n:'خدمات ترفيهية',ic:'fa-gamepad',cl:'#06B6D4',bg:'rgba(6,182,212,.12)',d:'اشترك في خدمات الترفيه والألعاب والبث المباشر.'},
+  {n:'المدفوعات',ic:'fa-file-invoice-dollar',cl:'#84CC16',bg:'rgba(132,204,22,.12)',d:'سدد فواتير الكهرباء والمياه والإنترنت وغيرها.'},
+  {n:'خدمات آدم',ic:'fa-gem',cl:'var(--gold)',bg:'rgba(212,168,67,.12)',d:'استكشف خدمات آدم الحصرية والمميزات الخاصة.'}
+];
+
+function buildSvc(){
+  const h=document.getElementById('h-svc'),a=document.getElementById('s-all');
+  const html=s=>`<div class="si" onclick="openSvc('${s.n}')"><div class="sv" style="background:${s.bg};color:${s.cl}"><i class="fas ${s.ic}"></i></div><span>${s.n}</span></div>`;
+  if(h)h.innerHTML=SVCS.map(html).join('');
+  if(a)a.innerHTML=SVCS.map(s=>`<div class="services-page-item" style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 10px;text-align:center;cursor:pointer" onclick="openSvc('${s.n}')"><div class="sp-icon" style="width:48px;height:48px;border-radius:13px;display:flex;align-items:center;justify-content:center;margin:0 auto 8px;font-size:20px;background:${s.bg};color:${s.cl}"><i class="fas ${s.ic}"></i></div><h4 style="font-size:11px;font-weight:700;color:var(--txt);line-height:1.6">${s.n}</h4></div>`).join('');
+}
+
+function openSvc(n){
+  const s=SVCS.find(x=>x.n===n);if(!s)return;
+  document.getElementById('sd-t').textContent=n;
+  document.getElementById('sd-b').innerHTML=`<div class="sd-h"><div class="sd-i" style="background:${s.bg};color:${s.cl}"><i class="fas ${s.ic}"></i></div><h2>${n}</h2><p>${s.d}</p></div><div style="padding:18px"><div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px;text-align:center"><div style="width:52px;height:52px;background:var(--elevated);border-radius:13px;display:inline-flex;align-items:center;justify-content:center;font-size:22px;color:var(--muted);margin-bottom:10px"><i class="fas fa-wrench"></i></div><h3 style="font-size:14px;font-weight:700;margin-bottom:5px">قيد التطوير</h3><p style="font-size:12px;color:var(--muted);line-height:1.7">هذه الخدمة قيد التطوير وستكون متاحة قريبًا</p></div></div>`;
+  go('pg-sd');
+}
+
+/* ===== الإشعارات ===== */
+function clrNoti(){
+  document.getElementById('n-list').innerHTML='<div style="text-align:center;padding:50px 0"><div style="width:60px;height:60px;background:var(--card);border:1px solid var(--border);border-radius:15px;display:inline-flex;align-items:center;justify-content:center;font-size:24px;color:var(--muted);margin-bottom:14px"><i class="fas fa-bell-slash"></i></div><h3 style="font-size:15px;font-weight:700;margin-bottom:5px">لا توجد إشعارات</h3><p style="font-size:12px;color:var(--muted)">ستظهر الإشعارات الجديدة هنا</p></div>';
+  const b=document.getElementById('n-bg');if(b)b.style.display='none';
+  ts('تم مسح جميع الإشعارات','ok');
+}
+
+/* ===== تحديث الهوية ===== */
+function loadIdu(){
+  const bd=document.getElementById('idu-bd');if(!bd)return;
+  const u=S.cur;const id=u.identity||{};
+  const row=(l,val)=>`<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border)"><span style="font-size:12px;color:var(--muted)">${l}</span><span style="font-size:12px;font-weight:600">${val||'-'}</span></div>`;
+  bd.innerHTML=`
+    <div style="text-align:center;padding:26px 0"><div style="width:60px;height:60px;background:var(--card);border:1px solid var(--border);border-radius:15px;display:inline-flex;align-items:center;justify-content:center;font-size:24px;color:var(--gold);margin-bottom:14px"><i class="fas fa-id-card"></i></div><h3 style="font-size:15px;font-weight:700;margin-bottom:5px">بيانات الهوية الحالية</h3></div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:13px;padding:14px;margin-bottom:12px">
+      ${row('نوع الهوية',id['i-tp'])}${row('الجنسية',id['i-nat'])}${row('رقم الهوية',id['i-num'])}${row('جهة الإصدار',id['i-iss'])}${row('تاريخ الميلاد',id['i-bdt'])}${row('المدينة',id['i-ci'])}${row('العنوان',id['i-ad'])}
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:13px;padding:14px;margin-bottom:18px">
+      <h4 style="font-size:13px;font-weight:700;margin-bottom:10px">صور الهوية</h4>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px">
+        ${['front','back','selfie'].map(t=>{const ph=u.photos&&u.photos[t];return `<div style="aspect-ratio:3/4;background:var(--elevated);border-radius:9px;overflow:hidden">${ph?`<img src="${ph}" style="width:100%;height:100%;object-fit:cover">`:`<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:10px;text-align:center;padding:6px">${t==='front'?'أمامي':t==='back'?'خلفي':'سيلفي'}</div>`}</div>`;}).join('')}
+      </div>
+    </div>
+    <button class="bt bt-g" onclick="ts('بياناتك محدثة بالفعل','in')">تم التحديث</button>`;
+}
+
+/* ===== أدوات ===== */
+function v(id){const e=document.getElementById(id);return e?e.value.trim():'';}
+function getDev(){
+  const ua=navigator.userAgent;let d='غير معروف',o='غير معروف';
+  if(/Android/i.test(ua))o='Android';else if(/iPhone/i.test(ua))o='iOS';else if(/Windows/i.test(ua))o='Windows';else if(/Mac/i.test(ua))o='macOS';
+  if(/Samsung/i.test(ua))d='Samsung';else if(/iPhone/i.test(ua))d='iPhone';else if(/Huawei/i.test(ua))d='Huawei';else if(/Xiaomi/i.test(ua))d='Xiaomi';
+  return{device:d,os:o};
+}
+
+/* ===== منع غير أرقام ===== */
+document.querySelectorAll('input[inputmode="numeric"]').forEach(i=>{i.addEventListener('input',()=>{i.value=i.value.replace(/[^0-9]/g,'');});});
+
+/* ===== إغلاق المودال ===== */
+document.querySelectorAll('.mo').forEach(m=>{m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('sh');});});
+
+/* ===== سحب للتحديث ===== */
+let psY=0,pull=false;
+const hs=document.getElementById('h-scroll');
+if(hs){
+  hs.addEventListener('touchstart',e=>{if(hs.scrollTop===0){psY=e.touches[0].clientY;pull=true;}});
+  hs.addEventListener('touchmove',e=>{if(!pull)return;if(e.touches[0].clientY-psY>70){pull=false;ts('تم التحديث','ok');}});
+  hs.addEventListener('touchend',()=>{pull=false;});
+}
+</script>
+</body>
+</html>
